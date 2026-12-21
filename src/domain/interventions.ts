@@ -7,7 +7,7 @@
 // below ever leaves this file, never the text itself. A signature is a convention, not proof of who
 // wrote a line (every agent posts as the Commander's account), so a `[Commander] Reason:` line is read
 // as "signed as the Commander" and only ever picks one of six slugs.
-import { ticketNumber } from "./payoff";
+import { ticketIdOf } from "./payoff";
 import type { ActivityComment, StateTransition, TicketActivity } from "./ticket-activity";
 
 /**
@@ -208,9 +208,8 @@ function ticketEvents(tk: TicketActivity): RawEvent[] {
 }
 
 function githubEvents(pr: MergedFactoryPr): RawEvent[] {
-  const n = ticketNumber(pr.branch);
-  if (n === null) return [];
-  const ticket = `OPS-${n}`;
+  const ticket = ticketIdOf(pr.branch);
+  if (ticket === null) return [];
   const events: RawEvent[] = [];
   if (pr.mergedByAgent !== true) {
     events.push(raw({ ticket, at: pr.mergedAt, trigger: "pr-merged", sourceUrl: pr.url, fallback: "deliberate-approval", mergedByUnknown: pr.mergedByAgent === null, commitsUnknown: pr.commits === null }));
@@ -281,6 +280,6 @@ export function interventions({ activity, merged, now }: InterventionsInput): In
   return {
     items,
     truncatedTickets: [...truncated].sort(),
-    prsWithUnreadCommits: prs.filter((pr) => pr.commits === null && ticketNumber(pr.branch) !== null).map(prKey),
+    prsWithUnreadCommits: prs.filter((pr) => pr.commits === null && ticketIdOf(pr.branch) !== null).map(prKey),
   };
 }

@@ -64,8 +64,9 @@ describe("PayoffPanel", () => {
     expect(text(full)).toContain("Rework can miss PRs with more than 100 files (only the first 100 files per PR are read)");
     expect(text(full)).toContain("The last 300 merged PRs per repo, by the date they were opened (GitHub can’t sort by merge date)");
     expect(text(full)).toContain("Repos on hold still count: a hold pauses new work, not past PRs");
-    expect(text(full)).toContain("“Before” includes bot PRs such as Dependabot");
-    expect(text(full)).toContain("A hand-made PR on a ticket branch name (saltylvn/ops-N-…) counts as Factory");
+    expect(text(full)).toContain("bot PRs such as Dependabot");
+    expect(text(full)).toContain("Factory = a PR on a ticket branch: saltylvn/gh-N-… (Breacher’s names)");
+    expect(text(full)).toContain("PRs built directly in Claude sessions (claude/…) included");
     expect(text(full)).toContain("The rework share uses only PRs merged at least 7 days ago");
     expect(text(full)).toContain("“Fixing” and “Reverting” don’t count as fix words");
   });

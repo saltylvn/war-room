@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classify, payoff, reworked, sizeBucket, ticketNumber, ticketStarts, type MergedPr } from "./payoff";
+import { classify, payoff, reworked, sizeBucket, ticketIdOf, ticketStarts, type MergedPr } from "./payoff";
 
 const NOW = new Date("2026-12-08T12:00:00.000Z");
 const H = 3_600_000;
@@ -28,6 +28,11 @@ describe("classify", () => {
   it.each([
     ["saltylvn/ops-101-payoff-panel", "factory"],
     ["saltylvn/slty-35-agent-loop", "factory"],
+    ["saltylvn/gh-210-guard-breacher-can-call-the-pull-request", "factory"],
+    ["saltylvn/gh-7", "factory"],
+    ["saltylvn/gh-0-x", "before"],
+    ["saltylvn/gh-213ci", "before"],
+    ["claude/project-thread-u20izc", "before"],
     ["saltylvn/sal-21-scaffold", "before"],
     ["fix/audit-nits", "before"],
     ["dependabot/npm_and_yarn/next-16.5.1", "before"],
@@ -38,11 +43,12 @@ describe("classify", () => {
   });
 });
 
-describe("ticketNumber", () => {
-  it("reads the ticket number from a Factory branch (SLTY and OPS share numbers: the key was renamed)", () => {
-    expect(ticketNumber("saltylvn/ops-101-payoff")).toBe(101);
-    expect(ticketNumber("saltylvn/slty-35-agent-loop")).toBe(35);
-    expect(ticketNumber("fix/audit")).toBeNull();
+describe("ticketIdOf", () => {
+  it("reads the ticket id from a Factory branch: GH-N for gh-, OPS-N for ops- and slty- (the key was renamed)", () => {
+    expect(ticketIdOf("saltylvn/gh-210-guard")).toBe("GH-210");
+    expect(ticketIdOf("saltylvn/ops-101-payoff")).toBe("OPS-101");
+    expect(ticketIdOf("saltylvn/slty-35-agent-loop")).toBe("OPS-35");
+    expect(ticketIdOf("fix/audit")).toBeNull();
   });
 });
 
@@ -212,14 +218,14 @@ describe("payoff", () => {
   it("measures ticket start → merge for Factory PRs whose ticket has a start time", () => {
     const prs = [factory(10, 1, { branch: "saltylvn/ops-1-a" }), factory(20, 1, { branch: "saltylvn/slty-2-b" }), factory(30, 1, { branch: "saltylvn/ops-9-c" }), before(5, 1)];
     const starts = new Map([
-      [1, at(14)],
-      [2, at(26)],
+      ["OPS-1", at(14)],
+      ["OPS-2", at(26)],
     ]);
     expect(payoff(prs, starts, NOW).ticketToMerge).toEqual({ n: 2, medianH: null }); // under 5 tickets: no median
   });
 
   it("counts a ticket once: stacked PRs use the last merge, and the median needs 5 tickets", () => {
-    const starts = new Map([1, 2, 3, 4, 5].map((n) => [n, at(20)] as [number, string]));
+    const starts = new Map([1, 2, 3, 4, 5].map((n) => [`OPS-${n}`, at(20)] as [string, string]));
     const prs = [
       ...[1, 2, 3, 4, 5].map((n) => factory(10, 1, { branch: `saltylvn/ops-${n}-part-1` })),
       factory(4, 1, { branch: "saltylvn/ops-1-part-2" }), // ticket 1 finishes 16h after its start
@@ -238,15 +244,26 @@ describe("payoff", () => {
 });
 
 describe("ticketStarts", () => {
-  it("maps ticket numbers to start times, skipping tickets never started", () => {
+  it("maps ticket ids to start times, skipping tickets never started", () => {
     const m = (id: string, startedAt: string | null) => ({ id, startedAt });
     expect(ticketStarts([m("OPS-7", "2026-12-01T00:00:00.000Z"), m("SLTY-9", null), m("weird", "2026-12-01T00:00:00.000Z")])).toEqual(
-      new Map([[7, "2026-12-01T00:00:00.000Z"]]),
+      new Map([["OPS-7", "2026-12-01T00:00:00.000Z"]]),
     );
   });
 
-  it("leaves GitHub tickets (GH-n) out: their numbers would pair with old OPS branches of the same number", () => {
+  it("keeps GitHub tickets (GH-N) apart from old OPS tickets of the same number", () => {
     const m = (id: string, startedAt: string | null) => ({ id, startedAt });
-    expect(ticketStarts([m("GH-7", "2026-12-01T00:00:00.000Z"), m("OPS-8", "2026-12-02T00:00:00.000Z")])).toEqual(new Map([[8, "2026-12-02T00:00:00.000Z"]]));
+    expect(ticketStarts([m("GH-7", "2026-12-01T00:00:00.000Z"), m("OPS-7", "2026-12-02T00:00:00.000Z")])).toEqual(
+      new Map([
+        ["GH-7", "2026-12-01T00:00:00.000Z"],
+        ["OPS-7", "2026-12-02T00:00:00.000Z"],
+      ]),
+    );
+  });
+
+  it("pairs a gh- branch with its GH ticket, never with OPS of the same number", () => {
+    const prs = [1, 2, 3, 4, 5].map((n) => factory(10, 1, { branch: `saltylvn/gh-${n}-x` }));
+    const starts = new Map([1, 2, 3, 4, 5].flatMap((n) => [[`GH-${n}`, at(16)], [`OPS-${n}`, at(100)]] as [string, string][]));
+    expect(payoff(prs, starts, NOW).ticketToMerge).toEqual({ n: 5, medianH: 6 });
   });
 });

@@ -92,7 +92,7 @@ function Bars({ title, weeks, value, fmt }: { title: string; weeks: Week[]; valu
 
 export function PayoffPanel({ history, tickets, now }: { history: DashboardData["history"]; tickets: DashboardData["tickets"]; now: Date }) {
   if (history.status === "unavailable") return <Notice source="GitHub" reason={history.reason} />;
-  const starts = tickets.status === "ok" ? ticketStarts(tickets.data.missions) : new Map<number, string>();
+  const starts = tickets.status === "ok" ? ticketStarts(tickets.data.missions) : new Map<string, string>();
   const p = payoff(history.data.prs, starts, now);
   const ticket = tickets.status === "unavailable" ? "Tickets unavailable" : p.ticketToMerge.n >= MIN_SAMPLE && p.ticketToMerge.medianH !== null ? hours(p.ticketToMerge.medianH) : "not enough data";
 
@@ -123,7 +123,7 @@ export function PayoffPanel({ history, tickets, now }: { history: DashboardData[
         <li>Reworked: a later revert or fix PR within 7 days touched the same file. Rework can miss PRs with more than 100 files (only the first 100 files per PR are read).</li>
         <li>The last 300 merged PRs per repo, by the date they were opened (GitHub can’t sort by merge date).</li>
         <li>Repos on hold still count: a hold pauses new work, not past PRs.</li>
-        <li>“Before” includes bot PRs such as Dependabot. A hand-made PR on a ticket branch name (saltylvn/ops-N-…) counts as Factory.</li>
+        <li>Factory = a PR on a ticket branch: saltylvn/gh-N-… (Breacher’s names), or saltylvn/ops-N-… and slty-N-… from before the move to GitHub. A hand-made PR on such a branch counts as Factory. “Before” is everything else, bot PRs such as Dependabot and PRs built directly in Claude sessions (claude/…) included.</li>
         <li>The rework share uses only PRs merged at least 7 days ago (newer ones haven’t had the full window). Fix words: fix, fixes, fixed, hotfix, bugfix, revert; “Fixing” and “Reverting” don’t count as fix words.</li>
         {history.data.unreadable.length > 0 && <li>Not counted (could not read): {history.data.unreadable.join(", ")}</li>}
       </ul>

@@ -20,8 +20,10 @@ export interface MergedPr {
 export type Side = "factory" | "before";
 export type SizeBucket = "small" | "medium" | "large";
 
-/** Factory branches are named after the ticket: saltylvn/ops-N-… (or slty-N-… before the key was renamed). Branches of GitHub tickets (GH-N) are not counted yet: deferred with the new Payoff metrics. */
-const FACTORY_BRANCH = /^saltylvn\/(?:ops|slty)-(\d+)/;
+/** Factory branches are named after the ticket. Breacher names them saltylvn/gh-N-… for GitHub ticket GH-N
+ * (breach-start.sh); before the move to GitHub they were saltylvn/ops-N-… (or slty-N-… before that key was
+ * renamed). */
+const FACTORY_BRANCH = /^saltylvn\/(ops|slty|gh)-([1-9]\d*)(?:-|$)/;
 /** A revert or fix named as a whole word in a title or branch: fix, fixes, fixed, hotfix, bugfix,
  * revert (fix/…, hotfix/…, ops-9-fix-header, "Revert …"). Not "fixture", "prefix" or "suffix". */
 const REWORK = /(?:^|[^a-z0-9])(?:fix(?:es|ed)?|hotfix(?:es)?|bugfix(?:es)?|revert(?:s|ed)?)(?![a-z0-9])/i;
@@ -33,10 +35,14 @@ export const MIN_SAMPLE = 5;
 
 export const classify = (branch: string): Side => (FACTORY_BRANCH.test(branch) ? "factory" : "before");
 
-/** The ticket number of a Factory branch (OPS and SLTY share numbers), else null. */
-export function ticketNumber(branch: string): number | null {
+/**
+ * The ticket id behind a Factory branch, else null: "GH-N" for a gh- branch, "OPS-N" for ops- and slty-
+ * (the two old tracker keys shared numbers). GH and OPS numbers are separate series, so the prefix stays.
+ */
+export function ticketIdOf(branch: string): string | null {
   const m = FACTORY_BRANCH.exec(branch);
-  return m ? Number(m[1]) : null;
+  if (!m) return null;
+  return `${m[1] === "gh" ? "GH" : "OPS"}-${Number(m[2])}`;
 }
 
 /** Like-for-like size: ≤100, 101–400, >400 changed lines. */
@@ -139,15 +145,15 @@ export interface Payoff {
   weekly: Week[];
 }
 
-/** `ticketStarts`: startedAt by ticket number, for Factory tickets that have one. */
-export function payoff(prs: MergedPr[], ticketStarts: ReadonlyMap<number, string>, now: Date): Payoff {
+/** `ticketStarts`: startedAt by ticket id (GH-N, OPS-N), for Factory tickets that have one. */
+export function payoff(prs: MergedPr[], ticketStarts: ReadonlyMap<string, string>, now: Date): Payoff {
   const rework = reworked(prs);
   const bucket = (b: SizeBucket) => compare(prs.filter((p) => sizeBucket(p.changedLines) === b), rework, now);
 
   // One number per ticket: stacked PRs finish the ticket at their last merge.
-  const lastMerge = new Map<number, number>();
+  const lastMerge = new Map<string, number>();
   for (const p of prs) {
-    const n = ticketNumber(p.branch);
+    const n = ticketIdOf(p.branch);
     if (n !== null && ticketStarts.has(n)) lastMerge.set(n, Math.max(lastMerge.get(n) ?? 0, Date.parse(p.mergedAt)));
   }
   const ticketHours = [...lastMerge].flatMap(([n, merged]) => {
@@ -181,11 +187,11 @@ export function payoff(prs: MergedPr[], ticketStarts: ReadonlyMap<number, string
  * (GH-N) are left out until their branches are counted too: their numbers would otherwise pair with the
  * old OPS branch of the same number and give a wrong ticket-to-merge time.
  */
-export function ticketStarts(missions: readonly { id: string; startedAt: string | null }[]): Map<number, string> {
-  const out = new Map<number, string>();
+export function ticketStarts(missions: readonly { id: string; startedAt: string | null }[]): Map<string, string> {
+  const out = new Map<string, string>();
   for (const m of missions) {
-    const n = /^(?:OPS|SLTY)-(\d+)$/.exec(m.id)?.[1];
-    if (n && m.startedAt) out.set(Number(n), m.startedAt);
+    const t = /^(GH|OPS|SLTY)-([1-9]\d*)$/.exec(m.id);
+    if (t && m.startedAt) out.set(`${t[1] === "GH" ? "GH" : "OPS"}-${Number(t[2])}`, m.startedAt);
   }
   return out;
 }

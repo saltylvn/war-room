@@ -34,7 +34,7 @@ export interface LoopCard {
   updatedAt: string;
   /** Why a held (Needs Commander) ticket is held: its reason slug, or `unexplained`. Null when the ticket is not held. */
   holdReason: string | null;
-  /** Review lane only: latest Sentinel round, or null when none is found (view shows "R?"). */
+  /** Review lane only: latest Sentinel round, or null when none is found (the floor says "no round yet"). */
   round?: Round | null;
 }
 

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
 import { MANIFEST_PATH } from "@/lib/manifest";
+import { THEMES } from "@/lib/tokens";
 
 // Self-hosted fonts (app/fonts, SIL OFL; see LICENSES.txt): builds never depend on Google Fonts.
 const aspekta = localFont({
@@ -25,9 +26,10 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  // The browser chrome matches the header bar (the surface token), so the page has no seam at the top.
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fcfcfc" },
-    { media: "(prefers-color-scheme: dark)", color: "#050807" },
+    { media: "(prefers-color-scheme: light)", color: THEMES.light.surface },
+    { media: "(prefers-color-scheme: dark)", color: THEMES.dark.surface },
   ],
 };
 

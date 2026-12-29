@@ -83,7 +83,7 @@ describe("KillSwitchBadge: UNKNOWN", () => {
     expect(h).not.toContain("sentinel");
     // Neutral like off, but a dashed outline and a "?" mark tell them apart without colour.
     expect(h).toMatch(/border-dashed/);
-    expect(h).toMatch(/<span aria-hidden="true">\?<\/span>/);
+    expect(h).toMatch(/<span aria-hidden="true"[^>]*>\?<\/span>/);
   });
 
   it("shows no times", () => {

@@ -68,12 +68,20 @@ function Bars({ title, weeks, value, fmt }: { title: string; weeks: Week[]; valu
   const max = Math.max(1, ...weeks.flatMap((w) => [value(w.factory) ?? 0, value(w.before) ?? 0]));
   const say = (s: WeekSide) => (value(s) === null ? "none" : fmt(value(s)!));
   const bar = (s: WeekSide, side: "factory" | "before", x: number) => {
-    const h = ((value(s) ?? 0) / max) * 100;
-    return <rect data-side={side} x={x} y={110 - h} width={18} height={h} strokeWidth={1.5} className={PAYOFF_BAR[side]} />;
+    const h = ((value(s) ?? 0) / max) * 90;
+    const v = value(s);
+    return (
+      <>
+        <rect data-side={side} x={x} y={110 - h} width={18} height={h} strokeWidth={1.5} className={PAYOFF_BAR[side]} />
+        {/* The value over its bar, so a lone bar still says how big it is (no y axis). */}
+        {v !== null && v > 0 && <text x={x + 9} y={106 - h} textAnchor="middle" className="fill-ink-2 font-mono text-[9px]">{fmt(v)}</text>}
+      </>
+    );
   };
   return (
     <figure className="min-w-0">
-      <svg viewBox="0 0 360 130" role="img" aria-label={title} className="h-auto w-full">
+      {/* Capped width: the viewBox scales its 10px labels with it, and a full-width chart blew them up to ~19px. */}
+      <svg viewBox="0 0 360 130" role="img" aria-label={title} className="h-auto w-full max-w-md">
         <line x1={0} x2={360} y1={110} y2={110} strokeWidth={1} className="stroke-line-strong" />
         {weeks.map((w, i) => (
           <g key={w.start}>
@@ -83,8 +91,10 @@ function Bars({ title, weeks, value, fmt }: { title: string; weeks: Week[]; valu
           </g>
         ))}
       </svg>
+      {/* Seen: the title. Heard: the title, the legend and every week's values. */}
       <figcaption className="text-xs text-ink-2">
-        {title}. Legend: Factory (solid), before (hollow). {weeks.map((w) => `${weekLabel(w.start)}: Factory ${say(w.factory)}, before ${say(w.before)}`).join("; ")}.
+        {title}.
+        <span className="sr-only"> Legend: Factory (solid), before (hollow). {weeks.map((w) => `${weekLabel(w.start)}: Factory ${say(w.factory)}, before ${say(w.before)}`).join("; ")}.</span>
       </figcaption>
     </figure>
   );

@@ -31,5 +31,7 @@ describe("GuardrailsPanel", () => {
     );
     expect(down).toContain("Factory config unavailable: rate limited");
     expect(down).toContain('data-rail="merge-gate" data-state="unknown"');
+    // The rails that need no config still count as live, but the summary says the rest are unknown, not off.
+    expect(down).toContain("2 of 8 rails live, 6 unknown (not read)");
   });
 });

@@ -16,6 +16,16 @@ const render = (...ms: ReturnType<typeof mission>[]) => {
 };
 const stage = (h: string, s: string) => new RegExp(`<li data-stage="${s}"[\\s\\S]*?(?=<li data-stage=|</ol>)`).exec(h)![0];
 
+describe("PipelineView: +n more", () => {
+  it("links to the queue's tickets in that stage, narrowed to the project", () => {
+    const many = Array.from({ length: 8 }, (_, i) => frisco(`GH-30${i}`, BACKLOG, { updatedAt: hoursAgo(i + 1) }));
+    const plan = stage(render(...many), "plan");
+    const q = encodeURIComponent('is:issue is:open label:"state:backlog" label:"project:frisco"');
+    expect(plan).toContain(`href="https://github.com/saltylvn/the-factory/issues?q=${q}"`);
+    expect(plan).toMatch(/>\+2 more<\/a>/);
+  });
+});
+
 describe("PipelineView", () => {
   const html = render(
     frisco("GH-200", BACKLOG, { title: "Seed the repo" }),

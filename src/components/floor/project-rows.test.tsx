@@ -92,10 +92,12 @@ describe("ProjectRows", () => {
     expect(row(down, "War Room")).not.toContain("open PR");
   });
 
-  it("caps a cell at 5 cards and links +n more to the repo page", () => {
+  it("caps a cell at 5 cards and links +n more to that project's tickets in that stage", () => {
     const plan = cell(row(html, "Factory"), "plan");
     expect([...plan.matchAll(/<li/g)]).toHaveLength(5);
-    expect(plan).toMatch(/<a href="https:\/\/github.com\/saltylvn\/the-factory"[^>]*>\+2 more<\/a>/);
+    const q = encodeURIComponent('is:issue is:open label:"state:backlog" label:"project:Factory"');
+    expect(plan).toContain(`<a href="https://github.com/saltylvn/the-factory/issues?q=${q}"`);
+    expect(plan).toMatch(/>\+2 more<\/a>/);
   });
 
   it("CI badges: FAIL is Sentinel red, pass is neutral with its label", () => {
@@ -109,6 +111,13 @@ describe("ProjectRows", () => {
     expect(review).toMatch(/<a href="https:\/\/github.com\/saltylvn\/the-factory\/issues\/3"[^>]*>GH-3<\/a>/);
     expect(review).toMatch(/data-agent="Sentinel"/);
     expect(review).toContain("R2/3");
+  });
+
+  it("says no round yet, in words, when no verified Sentinel review is found", () => {
+    const rows = groupByProject(buildLoop([mission("GH-50", IN_REVIEW, { project: "Factory" })], [], NOW));
+    const h = renderToStaticMarkup(<ProjectRows rows={rows} prs={repoPrs([])} now={NOW} truncated={false} />);
+    expect(cell(row(h, "Factory"), "review")).toContain("no round yet");
+    expect(h).not.toContain("R?");
   });
 
   it("anchors #stage-merge once, on the first Merge cell with tickets, and marks those cards needs you", () => {
@@ -139,12 +148,13 @@ describe("ProjectRows", () => {
     expect(withSkipped(6)).toContain("6 open tickets not shown: they break the queue rules");
   });
 
-  it("with no repo page, +n more goes to the queue's issue list", () => {
+  it("with no registry project, +n more goes to the queue's tickets in that stage, any project", () => {
     const unassigned = cell(row(html, "Unassigned"), "build");
     expect(unassigned).not.toContain("more");
     const many = groupByProject(buildLoop(Array.from({ length: 7 }, (_, i) => mission(`GH-9${i}`, IN_PROGRESS, { project: null, projectUrl: null, updatedAt: hoursAgo(i + 1) })), [], NOW));
     const h = renderToStaticMarkup(<ProjectRows rows={many} prs={repoPrs([])} now={NOW} truncated={false} />);
-    expect(cell(row(h, "Unassigned"), "build")).toMatch(/<a href="https:\/\/github.com\/saltylvn\/the-factory\/issues"[^>]*>\+2 more<\/a>/);
+    const q = encodeURIComponent('is:issue is:open label:"state:in-progress"');
+    expect(cell(row(h, "Unassigned"), "build")).toContain(`<a href="https://github.com/saltylvn/the-factory/issues?q=${q}"`);
   });
 
   it("#stage-merge falls back to the first row's Merge cell, then (every project on hold) the Merge column header", () => {

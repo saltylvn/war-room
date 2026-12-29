@@ -30,7 +30,8 @@ export function FocusBar({ rows, focus }: { rows: FloorRow[]; focus: Focus }) {
   const current = focus.kind === "project" ? focus.project : null;
   return (
     <nav aria-label="Focus on a project">
-      <ul className="flex flex-wrap gap-2">
+      {/* Phones: one row that scrolls sideways, so nine projects don't push the pipeline off the first screen. */}
+      <ul className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&>li]:shrink-0">
         <li>
           <Link href="/" aria-current={current === null ? "page" : undefined} className={pill(current === null)}>All projects</Link>
         </li>

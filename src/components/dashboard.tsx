@@ -77,6 +77,12 @@ export function Dashboard({ data, now, sampleData = false, focus = ALL }: { data
           )}
         </Region>
         <Region id="agents" title="Agents" n={next()}>
+          {/* Thrown, the switch stops every agent, but tickets keep their last state: say so, or a card reads as working. */}
+          {data.killSwitch.on === true && (
+            <p data-agents-stopped className="mb-3 rounded-lg border border-line-strong bg-surface-2 px-3 py-2 text-sm text-ink">
+              Kill switch ON: every agent is stopped. A card shows the last ticket that agent held, not live work.
+            </p>
+          )}
           <AgentCards roster={roster} repoOfTicket={(id) => repoByTicket.get(id) ?? null} />
         </Region>
         <GuardrailsPanel config={data.config} killSwitch={data.killSwitch} settings={data.settings} buildsToday={data.buildsToday} n={next()} />

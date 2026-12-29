@@ -1,5 +1,6 @@
 // Factory floor: every ticket in a project row (with its repo) × the six loop stages,
 // so the view draws rows with no logic of its own. Pure: no I/O.
+import { QUEUE_ISSUES_URL } from "@/src/config/github";
 import { PROJECTS, repoOf } from "@/src/config/projects";
 import { LOOP_STAGES, type LoopCard, type LoopLane, type LoopStage } from "./loop";
 
@@ -38,6 +39,25 @@ export interface FloorCounts {
   stages: Record<FloorStage, number>;
   /** Tickets waiting on the Commander: the Merge (decide) stage. */
   needsYou: number;
+}
+
+/** The queue's issue search for each stage: the same state labels the board reads (Done: closed as completed). */
+const STAGE_QUERY: Record<FloorStage, string> = {
+  plan: 'is:open label:"state:backlog"',
+  green_light: 'is:open label:"state:todo"',
+  build: 'is:open label:"state:in-progress"',
+  review: 'is:open label:"state:in-review"',
+  decide: 'is:open label:"state:needs-commander"',
+  done: "is:closed reason:completed",
+};
+
+/**
+ * Where "+n more" goes: the queue's issues in that stage, narrowed to the project when it is a registry
+ * project (its `project:` label). Built only from fixed labels and the registry, never from ticket text.
+ */
+export function stageSearchUrl(stage: FloorStage, project: string | null): string {
+  const label = project !== null && PROJECTS.some((p) => p.project === project) ? ` label:"project:${project}"` : "";
+  return `${QUEUE_ISSUES_URL}?q=${encodeURIComponent(`is:issue ${STAGE_QUERY[stage]}${label}`)}`;
 }
 
 const emptyCells = (): Record<FloorStage, LoopCard[]> =>

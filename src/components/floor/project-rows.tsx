@@ -4,10 +4,9 @@
 // Desktop (lg): a six-column grid under one set of column headers. Mobile: each project stacks
 // its stages in order and hides the empty ones. Colour names agents only: the failing badge is
 // Sentinel red, the needs-you outline is Commander green. Pure: props in, markup out.
-import { QUEUE_ISSUES_URL } from "@/src/config/github";
 import type { CiState, PullRequestSummary } from "@/src/domain/model";
 import { focusHref } from "@/src/domain/focus";
-import { FLOOR_STAGES, splitByHold, type FloorRow, type FloorStage } from "@/src/domain/floor";
+import { FLOOR_STAGES, splitByHold, stageSearchUrl, type FloorRow, type FloorStage } from "@/src/domain/floor";
 import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
 import { ageLabel } from "@/src/domain/mission-control";
 import type { RepoPrs } from "@/src/domain/pr-health";
@@ -16,14 +15,14 @@ import { AgentChip, Badge, COMMANDER_OUTLINE, linkClass, Notice, PROJECT_TEXT, t
 
 /** Cards shown per cell before "+n more". */
 export const CELL_CAP = 5;
-/** Where "+n more" goes when a row has no repo page (Unassigned): the queue's issue list. */
 const GRID = "lg:grid lg:grid-cols-6 lg:gap-2";
 /** CI fail is Sentinel red; pass, pending and none are neutral (the label says which). */
 const CI_TONE: Record<CiState, Tone> = { FAIL: "sentinel", pending: "neutral", none: "neutral", pass: "neutral" };
 
 const slug = (project: string) => project.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
-const roundText = (round: LoopCard["round"]) => (round ? `R${round}/3` : "R?");
+/** No verified Sentinel review found yet: say so in words, not "R?". */
+const roundText = (round: LoopCard["round"]) => (round ? `R${round}/3` : "no round yet");
 
 function Card({ card, stage }: { card: LoopCard; stage: FloorStage }) {
   const needsYou = stage === "decide";
@@ -62,7 +61,7 @@ function Cell({ row, stage, anchor }: { row: FloorRow; stage: FloorStage; anchor
         <ol className="space-y-2">{cards.slice(0, CELL_CAP).map((c) => <Card key={c.id} card={c} stage={stage} />)}</ol>
       )}
       {more > 0 && (
-        <a href={row.url ?? QUEUE_ISSUES_URL} className={`mt-2 inline-block px-1 font-mono text-xs ${linkClass}`}>+{more} more</a>
+        <a href={stageSearchUrl(stage, row.project)} className={`mt-2 inline-block px-1 font-mono text-xs ${linkClass}`}>+{more} more</a>
       )}
     </div>
   );

@@ -34,12 +34,12 @@ export function Header({ counts, fetchedAt, killSwitch, staleSince, sampleData }
   const { attention } = counts;
   return (
     <header className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-b border-line bg-surface px-4 py-3 sm:px-6">
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         {/* Needs attention: the Factory-orange dot (it waits on you); all clear: neutral. */}
         <span aria-hidden="true" data-state-dot={attention ? "commander" : "neutral"} className={`h-3 w-3 rounded-full ${attention ? ATTENTION_DOT : NEUTRAL_DOT}`} />
         <Logo />
         <div className="flex flex-col">
-          <span className="eyebrow">Factory · Agentic Build System</span>
+          <span className="eyebrow whitespace-nowrap">Factory · Agentic Build System</span>
           <h1 className="text-xl text-ink">War Room</h1>
         </div>
         <span className={`font-mono text-xs ${attention ? "text-ink" : "text-ink-2"}`}>{attention ? "Needs attention" : "All clear"}</span>

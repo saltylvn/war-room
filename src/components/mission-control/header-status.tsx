@@ -35,8 +35,8 @@ export function KillSwitchBadge({ killSwitch }: { killSwitch: KillSwitch }) {
     return (
       <div role="status" data-kill-switch="unknown" className={wrap}>
         <span data-tone="neutral" className={`${badgeClass("neutral")} border-dashed`}>
-          <span aria-hidden="true">?</span>
-          {" "}Kill switch: unknown
+          <span aria-hidden="true" className="mr-1">?</span>
+          Kill switch: unknown
         </span>
       </div>
     );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PROJECTS } from "@/src/config/projects";
-import { floorCounts, FLOOR_STAGES, groupByProject, splitByHold, UNASSIGNED, type FloorRow } from "./floor";
+import { floorCounts, FLOOR_STAGES, groupByProject, splitByHold, stageSearchUrl, UNASSIGNED, type FloorRow } from "./floor";
 import { buildLoop, type LoopLane } from "./loop";
 import { BACKLOG, DONE, IN_PROGRESS, IN_REVIEW, mission, NEEDS_COMMANDER, NOW, TODO } from "./__fixtures__/builders";
 
@@ -183,5 +183,23 @@ describe("projects on hold", () => {
     expect(counts.stages.green_light).toBe(1);
     expect(counts.needsYou).toBe(0);
     expect(floorCounts(groupByProject(lanes, { status: "unavailable", reason: "x" })).stages.build).toBe(2);
+  });
+});
+
+describe("stageSearchUrl", () => {
+  const q = (url: string) => decodeURIComponent(new URL(url).searchParams.get("q")!);
+
+  it("searches the queue's issues by the stage's state label and the project's label", () => {
+    const url = stageSearchUrl("green_light", "War Room");
+    expect(url.startsWith("https://github.com/saltylvn/the-factory/issues?q=")).toBe(true);
+    expect(q(url)).toBe('is:issue is:open label:"state:todo" label:"project:War Room"');
+    expect(q(stageSearchUrl("decide", "frisco"))).toBe('is:issue is:open label:"state:needs-commander" label:"project:frisco"');
+    expect(q(stageSearchUrl("done", "Factory"))).toBe('is:issue is:closed reason:completed label:"project:Factory"');
+  });
+
+  it("drops the project filter for anything outside the registry (Unassigned, All projects, ticket text)", () => {
+    expect(q(stageSearchUrl("build", UNASSIGNED))).toBe('is:issue is:open label:"state:in-progress"');
+    expect(q(stageSearchUrl("review", null))).toBe('is:issue is:open label:"state:in-review"');
+    expect(q(stageSearchUrl("plan", '" label:"x'))).toBe('is:issue is:open label:"state:backlog"');
   });
 });

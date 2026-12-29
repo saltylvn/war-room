@@ -31,11 +31,12 @@ export function GuardrailsPanel({ config, killSwitch, settings, buildsToday, n }
     buildsToday,
   });
   const live = list.filter((r) => r.state === "live").length;
+  const unknown = list.filter((r) => r.state === null).length;
   return (
     <Region id="guardrails" title="Guardrails · policy as code" n={n}>
       {config.status === "unavailable" && <Notice source="Factory config" reason={config.reason} />}
       <p className="text-ink-2">
-        {live} of {list.length} rails live. Agents do the work; these scripts and you decide what ships. Each is read from the Factory repo&apos;s main branch.
+        {live} of {list.length} rails live{unknown > 0 ? `, ${unknown} unknown (not read)` : ""}. Agents do the work; these scripts and you decide what ships. Each is read from the Factory repo&apos;s main branch.
       </p>
       <ul aria-label="Guardrails" className="mt-3 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
         {list.map((r) => (

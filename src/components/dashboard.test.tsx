@@ -92,7 +92,7 @@ describe("Dashboard: header", () => {
   it("Factory label, wordmark, attention, last refresh; one h1 and a skip link", () => {
     const hd = header(html);
     expect(hd).toMatch(/<h1[^>]*>War Room<\/h1>/);
-    expect(hd).toMatch(/class="eyebrow"[^>]*>Factory · Agentic Build System</);
+    expect(hd).toMatch(/class="eyebrow[^"]*"[^>]*>Factory · Agentic Build System</);
     expect(hd).toContain("Needs attention");
     expect(hd).not.toContain("Stand-down"); // local-only flag: Vercel cannot read it, so the header does not show it
     expect(hd).toContain(`dateTime="${NOW.toISOString()}"`);
@@ -287,6 +287,13 @@ describe("Dashboard: kill switch, stale data and settings", () => {
     const on = render({ ...data, killSwitch: { on: true, reason: "runaway builds", since: "2026-12-11T01:00:00Z", reportedAt: "2026-12-11T01:00:05Z" } });
     expect(on).toMatch(/data-kill-switch="on"[^>]*>[\s\S]*?Kill switch ON[\s\S]*?runaway builds/);
     expect(render({ ...data, killSwitch: KILL_SWITCH_UNKNOWN })).toMatch(/data-kill-switch="unknown"/);
+  });
+
+  it("with the kill switch thrown, the Agents section says the cards show last-held tickets, not live work", () => {
+    expect(html).not.toContain("data-agents-stopped");
+    expect(render({ ...data, killSwitch: KILL_SWITCH_UNKNOWN })).not.toContain("data-agents-stopped");
+    const on = render({ ...data, killSwitch: { on: true, reason: null, since: null, reportedAt: null } });
+    expect(on).toMatch(/data-agents-stopped[^>]*>Kill switch ON: every agent is stopped/);
   });
 
   it("the stale banner shows only when the data says the board is the last good one", () => {

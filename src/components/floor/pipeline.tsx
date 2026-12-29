@@ -6,10 +6,10 @@
 // stage, the tested script that decides there (policy as code) and, from ops/factory.json, the stage's
 // model and time limit. Pure: props in, markup out.
 import { LOOP_AGENTS, TEAMS } from "@/src/domain/agents";
-import type { FloorStage } from "@/src/domain/floor";
+import { stageSearchUrl, type FloorStage } from "@/src/domain/floor";
 import { STAGE_LABELS, type LoopCard } from "@/src/domain/loop";
 import { ageLabel } from "@/src/domain/mission-control";
-import type { Pipeline, PipelineStage } from "@/src/domain/pipeline";
+import { ALL_PROJECTS, type Pipeline, type PipelineStage } from "@/src/domain/pipeline";
 import { agentColor } from "@/src/domain/stage-color";
 import { HoldReasonChip } from "../mission-control/hold-reason-chip";
 import { queueFileUrl } from "@/src/config/github";
@@ -85,7 +85,7 @@ function Policy({ stage, config }: { stage: FloorStage; config: FactoryConfig | 
   );
 }
 
-function Stage({ s, last, config, showProject }: { s: PipelineStage; last: boolean; config: FactoryConfig | null; showProject: boolean }) {
+function Stage({ s, last, config, showProject, project }: { s: PipelineStage; last: boolean; config: FactoryConfig | null; showProject: boolean; project: string | null }) {
   return (
     <li
       data-stage={s.stage}
@@ -116,7 +116,7 @@ function Stage({ s, last, config, showProject }: { s: PipelineStage; last: boole
       ) : (
         <ul aria-label={`${s.label}: tickets`} className="flex flex-col gap-1 border-t border-line pt-2">
           {s.cards.map((c) => <Ticket key={c.id} card={c} showProject={showProject} />)}
-          {s.more > 0 && <li className="font-mono text-xs text-ink-3">+{s.more} more</li>}
+          {s.more > 0 && <li><a href={stageSearchUrl(s.stage, project)} className={`font-mono text-xs ${linkClass}`}>+{s.more} more</a></li>}
         </ul>
       )}
       <Policy stage={s.stage} config={config} />
@@ -147,7 +147,7 @@ function HappeningNow({ p, now, showProject }: { p: Pipeline; now: Date; showPro
           <span className="w-16 shrink-0 font-mono text-xs uppercase text-ink-3">{STAGE_LABELS[stage]}</span>
           <a href={card.url} className={`whitespace-nowrap font-mono text-xs ${linkClass} after:absolute after:inset-0`}>{card.id}</a>
           {showProject && <ProjectTag card={card} />}
-          <span className="min-w-0 flex-1 break-words text-ink">{card.title}</span>
+          <span className="min-w-0 flex-1 break-words text-ink max-sm:basis-full">{card.title}</span>
           <span className="flex shrink-0 items-center gap-2">
             {stage === "decide" ? <Badge tone="commander">needs you</Badge> : card.agent ? <AgentChip agent={card.agent} /> : <span className="text-xs text-ink-3">unsigned</span>}
             {stage === "review" && card.round != null && <Badge tone={card.round === 3 ? "sentinel" : "neutral"}>R{card.round}/3</Badge>}
@@ -168,7 +168,7 @@ export function PipelineView({ pipeline: p, now, config = null, showProject = fa
         {[
           ["open", p.open],
           ["building or in review", p.inFlight],
-          ["need you", p.needsYou],
+          ["at Merge, need you", p.needsYou],
           ["done (7 days)", p.done],
         ].map(([label, n]) => (
           <div key={label} className="flex items-baseline gap-2">
@@ -185,7 +185,7 @@ export function PipelineView({ pipeline: p, now, config = null, showProject = fa
         {`The pipeline runs Plan, Approve, Build, Review, Merge, Done. You decide at Approve and Merge. Review sends fixes back to Build for up to 3 rounds. Overwatch dispatches every 20 minutes and watches every stage.`}
       </p>
       <ol aria-label="Pipeline" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:gap-4">
-        {p.stages.map((s, i) => <Stage key={s.stage} s={s} last={i === p.stages.length - 1} config={config} showProject={showProject} />)}
+        {p.stages.map((s, i) => <Stage key={s.stage} s={s} last={i === p.stages.length - 1} config={config} showProject={showProject} project={p.project === ALL_PROJECTS ? null : p.project} />)}
       </ol>
       <div aria-hidden="true" className="hidden font-mono text-xs text-ink-2 lg:grid lg:grid-cols-6 lg:gap-4">
         <span className="col-start-3 col-end-5 rounded-md border border-dashed border-line-strong px-2 py-1 text-center">

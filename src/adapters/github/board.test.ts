@@ -568,7 +568,7 @@ describe("getBoard: Sentinel review rounds", () => {
   });
 
   it("fits the loop: buildLoop counts a round only from the Sentinel App's own review (verified)", async () => {
-    // The recorded GH-196 round came from the Commander's own login: unverified, so the review lane shows "R?" for it.
+    // The recorded GH-196 round came from the Commander's own login: unverified, so the review lane says "no round yet" for it.
     const { board } = await load();
     const review = buildLoop(board.missions, board.activity, new Date(NOW)).find((l) => l.stage === "review");
     expect(review?.cards.map((c) => [c.id, c.round])).toEqual([["GH-196", null]]);
